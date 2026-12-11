@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Plan {
+  FREE
+  PRO
+  AGENCY
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum ProjectType {
+  STORE
+  LANDING
+  PORTFOLIO
+}
+
+model User {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  name         String
+  passwordHash String
+  aiCredits    Int               @default(100)
+  plan         Plan              @default(FREE)
+  memberships  WorkspaceMember[]
+  createdAt    DateTime          @default(now())
+
+  @@map("users")
+}
+
+model Workspace {
+  id           String            @id @default(cuid())
+  name         String
+  slug         String            @unique
+  isAgency     Boolean           @default(false)
+  customDomain String?           @unique
+  members      WorkspaceMember[]
+  projects     Project[]
+  createdAt    DateTime          @default(now())
+
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String     @id @default(cuid())
+  userId      String
+  workspaceId String
+  role        MemberRole @default(MEMBER)
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId])
+  @@map("workspace_members")
+}
+
+model Project {
+  id            String      @id @default(cuid())
+  workspaceId   String
+  name          String
+  projectType   ProjectType @default(STORE)
+  subdomain     String      @unique
+  customDomain  String?     @unique
+  published     Boolean     @default(false)
+  themeId       String      @default("electric-midnight")
+  headerVariant String      @default("spatial-glass")
+  manifestJson  Json
+  workspace     Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([workspaceId])
+  @@index([subdomain])
+  @@map("projects")
+}
