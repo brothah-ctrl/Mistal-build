@@ -83,3 +83,8 @@ src/components/**               # Storefront, BuilderWorkspace, StudioPublishToo
 See [.env.example](.env.example): `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `MISTRAL_API_KEY`,
 `MISTRAL_MODEL`, `NEXT_PUBLIC_ROOT_DOMAIN`, `NEXT_PUBLIC_APP_URL`, `RESEND_API_KEY`, `RESEND_FROM`,
 `VERCEL_DEPLOY_HOOK_URL`, `CLOUDFLARE_DEPLOY_WEBHOOK_URL`.
+
+## Deploying
+
+Full Vercel + Cloudflare setup (env wiring, wildcard subdomain DNS, deploy hooks, migrations,
+seed data) is documented in [docs/DEPLOY.md](docs/DEPLOY.md).
