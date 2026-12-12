@@ -127,9 +127,13 @@ export default function Storefront({ manifest }: { manifest: SiteManifest }) {
   }, [manifest.catalog.items, category, query]);
 
   const cartItems = useMemo(() => {
+    const catalogById = new Map(
+      manifest.catalog.items.map((item) => [item.id, item])
+    );
+
     return Object.entries(cart)
       .map(([id, qty]) => {
-        const item = manifest.catalog.items.find((entry) => entry.id === id);
+        const item = catalogById.get(id);
         return item ? { item, qty } : null;
       })
       .filter((entry): entry is { item: CatalogItem; qty: number } => entry !== null && entry.qty > 0);

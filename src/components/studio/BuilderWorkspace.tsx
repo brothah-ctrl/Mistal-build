@@ -75,29 +75,85 @@ export default function BuilderWorkspace({ projectId, initialManifest }: Builder
 
         const decoder = new TextDecoder();
         let collected = "";
+        let visibleStreamText = "";
         let updated = false;
 
         for (;;) {
           const { done, value } = await reader.read();
-          if (done) break;
+          if (done) {
+            collected += decoder.decode();
+            if (collected.length > 0) {
+              visibleStreamText += collected;
+              setStreamText(visibleStreamText);
+            }
+            break;
+          }
           collected += decoder.decode(value, { stream: true });
 
-          const manifestMatch = collected.match(/\u0000MANIFEST:([\s\S]*?)\u0000/);
-          const errorMatch = collected.match(/\u0000ERROR:([\s\S]*?)\u0000/);
-          const visible = collected
-            .replace(/\u0000MANIFEST:[\s\S]*?\u0000/g, "")
-            .replace(/\u0000ERROR:[\s\S]*?\u0000/g, "");
-          setStreamText(visible);
+          while (collected.length > 0) {
+            const manifestIndex = collected.indexOf("\u0000MANIFEST:");
+            const errorIndex = collected.indexOf("\u0000ERROR:");
+            const markerIndexes = [manifestIndex, errorIndex].filter((index) => index >= 0);
+            const markerIndex = markerIndexes.length > 0 ? Math.min(...markerIndexes) : -1;
 
-          if (errorMatch) {
-            const payload = JSON.parse(errorMatch[1]) as { error?: string };
-            setError(payload.error ?? "The AI reply could not be applied.");
-            updated = true;
-          } else if (manifestMatch) {
-            const next = JSON.parse(manifestMatch[1]) as SiteManifest;
-            setManifest(next);
-            setHistory((prev) => [...prev.slice(-5), { role: "user", content: request }, { role: "assistant", content: visible.trim() || request }]);
-            updated = true;
+            if (markerIndex === -1) {
+              const markers = ["\u0000MANIFEST:", "\u0000ERROR:"];
+              let retainedPrefixLength = 0;
+              for (const marker of markers) {
+                for (let length = 1; length < marker.length && length <= collected.length; length++) {
+                  if (marker.startsWith(collected.slice(-length))) {
+                    retainedPrefixLength = Math.max(retainedPrefixLength, length);
+                  }
+                }
+              }
+              const visibleChunk =
+                retainedPrefixLength > 0
+                  ? collected.slice(0, -retainedPrefixLength)
+                  : collected;
+              visibleStreamText += visibleChunk;
+              setStreamText(visibleStreamText);
+              collected =
+                retainedPrefixLength > 0
+                  ? collected.slice(-retainedPrefixLength)
+                  : "";
+              break;
+            }
+
+            if (markerIndex > 0) {
+              visibleStreamText += collected.slice(0, markerIndex);
+              setStreamText(visibleStreamText);
+            }
+
+            const isManifest = collected.startsWith("\u0000MANIFEST:", markerIndex);
+            const payloadStart = markerIndex + (isManifest ? "\u0000MANIFEST:".length : "\u0000ERROR:".length);
+            const payloadEnd = collected.indexOf("\u0000", payloadStart);
+            if (payloadEnd === -1) {
+              collected = collected.slice(markerIndex);
+              break;
+            }
+
+            const payloadText = collected.slice(payloadStart, payloadEnd);
+            collected = collected.slice(payloadEnd + 1);
+
+            try {
+              if (isManifest) {
+                const next = JSON.parse(payloadText) as SiteManifest;
+                setManifest(next);
+                setHistory((prev) => [
+                  ...prev.slice(-5),
+                  { role: "user", content: request },
+                  { role: "assistant", content: visibleStreamText.trim() || request },
+                ]);
+                updated = true;
+              } else {
+                const payload = JSON.parse(payloadText) as { error?: string };
+                setError(payload.error ?? "The AI reply could not be applied.");
+                updated = true;
+              }
+            } catch {
+              setError("The AI reply contained invalid data.");
+              updated = true;
+            }
           }
         }
 

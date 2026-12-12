@@ -65,16 +65,21 @@ export async function POST(request: NextRequest) {
 
   let triggerOk = false;
   try {
-    const response = await fetch(webhook, { method: "POST" });
+    const response = await fetch(webhook, {
+      method: "POST",
+      signal: AbortSignal.timeout(10_000),
+    });
     triggerOk = response.ok;
   } catch {
     triggerOk = false;
   }
 
-  const updated = await prisma.project.update({
-    where: { id: project.id },
-    data: { published: true },
-  });
+  const updated = triggerOk
+    ? await prisma.project.update({
+        where: { id: project.id },
+        data: { published: true },
+      })
+    : project;
 
   return NextResponse.json(
     {
@@ -83,7 +88,7 @@ export async function POST(request: NextRequest) {
       deployTriggered: triggerOk,
       message: triggerOk
         ? `Deployment to ${provider} triggered.`
-        : `Project marked published, but the ${provider} deploy hook could not be reached.`,
+        : `The ${provider} deploy hook could not be reached. The published state was unchanged.`,
     },
     { status: triggerOk ? 200 : 502 }
   );

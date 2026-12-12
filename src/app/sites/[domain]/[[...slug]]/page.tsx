@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { normalizeManifest } from "@/types/manifest";
 import { themeCssVars } from "@/lib/themes";
@@ -11,7 +12,7 @@ interface PageProps {
   params: Promise<{ domain: string; slug?: string[] }>;
 }
 
-async function resolveProject(domain: string) {
+const resolveProject = cache(async (domain: string) => {
   try {
     if (domain.startsWith("custom-")) {
       const hostname = domain.slice("custom-".length);
@@ -27,7 +28,7 @@ async function resolveProject(domain: string) {
   } catch {
     return null;
   }
-}
+});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { domain } = await params;
