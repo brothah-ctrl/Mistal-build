@@ -55,11 +55,21 @@ entries if you want both TLDs. Wildcard TLS certificates are issued automaticall
 published and fires the hook. The hook only fires on an explicit user action — there is no
 background or automatic deployment anywhere in the codebase.
 
-### 5. Migrations
+### 5. Migrations & seed
 
-Run `npx prisma migrate deploy` from your machine (or a GitHub Action) against `DIRECT_URL`
-whenever `prisma/schema.prisma` changes. Optional seed data: `npx prisma db seed`
-(demo login `demo@dothost.co` / `dothost-demo`).
+The repo ships without migration files, so create them once from your machine (this also creates
+all tables and commits `prisma/migrations/` for future `migrate deploy` runs):
+
+```bash
+npx prisma migrate dev --name init
+```
+
+Commit the generated `prisma/migrations/` folder. After that, `npx prisma migrate deploy`
+against `DIRECT_URL` applies schema changes on Vercel or CI. For a quick throwaway test,
+`npx prisma db push` skips migration files entirely.
+
+Optional demo data: `npx prisma db seed` (login `demo@dothost.co` / `dothost-demo`,
+pre-built tenant at `vuyos-kitchen.<your-domain>`).
 
 ## Cloudflare (alternative)
 
