@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { DEMO_TEMPLATE_MANIFEST } from "@/lib/demoManifest";
 
 interface WorkspaceOption {
   id: string;
@@ -84,6 +85,46 @@ export default function CreateProjectPanel({ workspaces }: { workspaces: Workspa
     }
   }
 
+  async function createFromTemplate(event: React.MouseEvent) {
+    event.preventDefault();
+    setError("");
+    setStatus("");
+    if (!workspaceId) {
+      setError("Create a workspace first.");
+      return;
+    }
+    setLoading(true);
+    setStatus("Creating a demo storefront from the template…");
+    try {
+      const createResponse = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspaceId,
+          name: DEMO_TEMPLATE_MANIFEST.meta.brandName,
+          subdomain: "kasi-threads",
+          manifest: DEMO_TEMPLATE_MANIFEST,
+          themeId: DEMO_TEMPLATE_MANIFEST.theme?.themeId,
+        }),
+      });
+      const createData = (await createResponse.json()) as {
+        project?: { id: string };
+        error?: string;
+      };
+      if (!createResponse.ok || !createData.project) {
+        setError(createData.error ?? "Could not save the project.");
+        setStatus("");
+        return;
+      }
+      router.push(`/studio/${createData.project.id}`);
+    } catch {
+      setError("Network error. Please try again.");
+      setStatus("");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <section className="mt-8 rounded-xl border border-white/10 bg-[var(--surface)] p-6">
       <h2 className="font-semibold">Generate a new storefront</h2>
@@ -130,13 +171,23 @@ export default function CreateProjectPanel({ workspaces }: { workspaces: Workspa
         </div>
         {error && <p className="text-sm text-red-400">{error}</p>}
         {status && !error && <p className="text-sm opacity-80">{status}</p>}
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded-lg bg-[var(--accent)] px-6 py-3 font-semibold text-white disabled:opacity-60"
-        >
-          {loading ? "Working…" : "Generate with Mistral (1 credit)"}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={loading}
+            className="rounded-lg bg-[var(--accent)] px-6 py-3 font-semibold text-white disabled:opacity-60"
+          >
+            {loading ? "Working…" : "Generate with Mistral (1 credit)"}
+          </button>
+          <button
+            type="button"
+            onClick={createFromTemplate}
+            disabled={loading}
+            className="rounded-lg border border-white/15 px-6 py-3 font-medium disabled:opacity-60"
+          >
+            Use demo template (no AI)
+          </button>
+        </div>
       </form>
     </section>
   );
