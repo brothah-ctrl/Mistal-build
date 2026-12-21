@@ -83,3 +83,28 @@ src/components/**               # Storefront, BuilderWorkspace, StudioPublishToo
 See [.env.example](.env.example): `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `MISTRAL_API_KEY`,
 `MISTRAL_MODEL`, `NEXT_PUBLIC_ROOT_DOMAIN`, `NEXT_PUBLIC_APP_URL`, `RESEND_API_KEY`, `RESEND_FROM`,
 `VERCEL_DEPLOY_HOOK_URL`, `CLOUDFLARE_DEPLOY_WEBHOOK_URL`.
+
+## Site-to-store landing page
+
+The reference-inspired landing page is available at `/site-to-store`. It is a separate route and does not replace the root landing page, dashboard, studio, or tenant storefront.
+
+### Configuration
+
+Edit `src/lib/site-to-store-config.ts` to update the WhatsApp number, display number, prefilled message, reference price, package summary, inclusions, and renewal-term notes. The R1,999 package is intentionally labelled as a reference offer until DoTHost confirms the final commercial terms. Do not remove the confirmation notes or imply lifetime hosting, domain ownership, checkout, or payment processing without verified terms.
+
+The fixed, text-free scene is `public/site-to-store/cinematic-scene.svg`. Page content, the storefront concept, process cards, navigation, and calls to action are foreground HTML in `src/components/site-to-store/`.
+
+### Run and verify
+
+```bash
+npm ci
+npm run typecheck
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 3000
+```
+
+Open `http://127.0.0.1:3000/site-to-store` locally. The route needs no additional environment variables. See [the test report](docs/site-to-store-test-report.md) for responsive, interaction, accessibility, and fixed-background checks.
+
+### Deployment and SEO
+
+Deploy the app using the existing Next.js deployment flow; `/site-to-store` is statically generated. Before adding a canonical URL, Open Graph metadata, sitemap entries, or structured data, confirm the production URL and factual business details. Keep credentials and API secrets out of frontend code.
